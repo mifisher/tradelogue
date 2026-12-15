@@ -206,10 +206,11 @@ function parseGrade(raw: string): string | null {
   const trimmed = raw.trim();
   // Match leading grade token: letter [A-F] optionally followed by +/-
   const m = trimmed.match(/^([A-F][+-]?)\s*(?:[—(]|$)/);
-  if (m) return m[1];
+  // The app grades A–F with no +/-, so keep only the letter.
+  if (m) return m[1][0];
   // Also handle plain single letter/grade with nothing after
   const simple = trimmed.match(/^([A-F][+-]?)$/);
-  if (simple) return simple[1];
+  if (simple) return simple[1][0];
   return null;
 }
 

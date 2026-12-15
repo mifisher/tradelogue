@@ -90,7 +90,6 @@ export async function rescanUntaggedTradesForSetups(): Promise<SetupRescanResult
         {
           underlying: trade.underlying,
           direction: trade.direction,
-          pnl: trade.realizedPnl ?? 0,
         },
         buildRescanTranscript(eligibility),
       );

@@ -27,6 +27,7 @@
     "seed:setups": "tsx scripts/seed-setups.ts",
     "import:journal": "tsx scripts/import-journal.ts",
     "eval:coaching": "tsx scripts/eval-coaching.ts",
+    "eval:grading": "tsx scripts/eval-grading.ts",
     "sync:daily": "tsx scripts/daily-sync.ts",
     "brief:generate": "tsx scripts/generate-brief.ts"
   },

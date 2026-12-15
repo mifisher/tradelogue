@@ -233,20 +233,21 @@ Three providers are supported:
 If `AI_PROVIDER` is omitted, the app picks whichever key is present —
 OpenRouter, then Moonshot, then Anthropic.
 
-There are five model slots. Each maps to a feature with genuinely different
+There are six model slots. Each maps to a feature with genuinely different
 demands:
 
 | Slot | Feature | What it needs |
 | --- | --- | --- |
 | `voice` | Voice / Fill with AI | **Speed.** Non-reasoning. |
+| `grade` | Per-trade A–F grade (runs alongside voice) | Following a rubric; P&L never shown. Falls back to `voice` |
 | `coach` | Session coaching + pattern analysis | Reasoning quality, long context |
 | `brief` | Premarket market brief | Holding a long JSON structure |
 | `chat` | Chat with your journal | Reliable function calling |
 | `judge` | Eval harness only | Strong judgment, different family from `coach` |
 
-Set `OPENROUTER_MODEL` as the fallback for all five, then override the ones
+Set `OPENROUTER_MODEL` as the fallback for all six, then override the ones
 that matter with `OPENROUTER_VOICE_MODEL`, `OPENROUTER_COACH_MODEL`, and so on.
-The same `_COACH_MODEL` / `_VOICE_MODEL` / `_CHAT_MODEL` / `_JUDGE_MODEL` /
+The same `_COACH_MODEL` / `_VOICE_MODEL` / `_GRADE_MODEL` / `_CHAT_MODEL` / `_JUDGE_MODEL` /
 `_BRIEF_MODEL` suffixes work for `MOONSHOT_` and `ANTHROPIC_` too.
 
 Changing any of this from `/settings` writes `.env` and the dev server reloads
@@ -270,6 +271,9 @@ OPENROUTER_MODEL=openrouter/free
 
 # Interactive — must be fast, must NOT reason.
 OPENROUTER_VOICE_MODEL=google/gemini-2.5-flash-lite
+
+# Grades each trade on process, a few seconds after the notes fill in.
+OPENROUTER_GRADE_MODEL=anthropic/claude-haiku-5.5
 
 # Background — quality matters more than latency.
 OPENROUTER_COACH_MODEL=z-ai/glm-5.3-flash
@@ -390,6 +394,19 @@ Two things this harness taught that generalize:
 - **Cheap and fast is sometimes just worse.** In one bench, the fastest
   candidate was 8× quicker and clearly weaker on factual accuracy — it made up
   numbers. Speed is only free if you measure what it costs you.
+
+### Trade grading
+
+```bash
+npm run eval:grading -- --runs=3
+```
+
+The grader only names lapse codes from a fixed rubric; code turns them into
+the A–F letter, so the model never does arithmetic and never sees P&L. Rule
+breaks the app detects are passed in, and each one costs a letter: one rules
+out an A, two is a C. The eval checks golden cases, win/loss pairs that must
+get the same grade, and agreement with trades you graded yourself. When the
+grader gets one of your trades wrong, add it to `evals/grading-cases.ts`.
 
 ---
 

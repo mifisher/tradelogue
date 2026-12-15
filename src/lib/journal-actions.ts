@@ -8,16 +8,12 @@ import { db } from '@/db';
 import { sessions, tradeAnnotations, attachments, setups, goalCheckins } from '@/db/schema';
 import { and, eq, sql } from 'drizzle-orm';
 import { nextSetupNumber, type SetupSuggestion } from '@/lib/setup-suggestions';
+import { GRADES } from '@/lib/ai/trade-grading';
 
 const UPLOADS_DIR = path.join(process.cwd(), 'uploads');
 
 const VALID_SENTIMENTS = ['Bullish', 'Bearish', 'Uncertain', 'Upbeat'] as const;
-const VALID_GRADES = [
-  'A+', 'A', 'A-',
-  'B+', 'B', 'B-',
-  'C+', 'C', 'C-',
-  'D', 'F',
-] as const;
+const VALID_GRADES = GRADES;
 
 const MIME_TO_EXT: Record<string, string> = {
   'image/png': 'png',

@@ -34,6 +34,7 @@ const PROVIDERS = [
 const SLOTS = [
   { slot: 'MODEL', label: 'Default model', help: 'Used for any slot left blank below.' },
   { slot: 'VOICE_MODEL', label: 'Voice / Fill with AI', help: 'You watch this one fill in fields, so latency is the whole game. Use a fast, non-reasoning model.' },
+  { slot: 'GRADE_MODEL', label: 'Trade grading', help: 'Grades each trade against the rubric. Fills in a few seconds after the notes, so accuracy beats speed. Blank uses the voice model.' },
   { slot: 'COACH_MODEL', label: 'Session coaching + patterns', help: 'Nobody watches this generate. Quality over speed; long context, so input pricing dominates.' },
   { slot: 'BRIEF_MODEL', label: 'Market brief', help: 'One long structured JSON document. Pin this — most small models mangle the schema.' },
   { slot: 'CHAT_MODEL', label: 'Chat with your journal', help: 'A tool-use loop, so it needs dependable function calling.' },
@@ -46,6 +47,7 @@ const SLOTS = [
 const RECOMMENDED: Record<string, string> = {
   OPENROUTER_MODEL: 'openrouter/free',
   OPENROUTER_VOICE_MODEL: 'google/gemini-2.5-flash-lite',
+  OPENROUTER_GRADE_MODEL: 'anthropic/claude-haiku-5.5',
   OPENROUTER_COACH_MODEL: 'z-ai/glm-5.3-flash',
   OPENROUTER_BRIEF_MODEL: 'z-ai/glm-5.3-flash',
   OPENROUTER_CHAT_MODEL: 'z-ai/glm-5.3-flash',

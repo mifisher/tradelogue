@@ -3,7 +3,7 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import type { z } from 'zod';
 
 export type AiProvider = 'anthropic' | 'moonshot' | 'openrouter';
-export type AiFeature = 'coach' | 'voice' | 'chat' | 'judge' | 'brief';
+export type AiFeature = 'coach' | 'voice' | 'grade' | 'chat' | 'judge' | 'brief';
 
 export interface AiConfig {
   provider: AiProvider;
@@ -82,6 +82,9 @@ export function getAiConfig(env: Env = process.env): AiConfig {
       models: {
         coach: envValue(env, 'OPENROUTER_COACH_MODEL') ?? model,
         voice: envValue(env, 'OPENROUTER_VOICE_MODEL') ?? model,
+        // Trade grading: its own slot so it can use a stronger model than the
+        // latency-bound voice cleanup. Blank falls back to the voice model.
+        grade: envValue(env, 'OPENROUTER_GRADE_MODEL', 'OPENROUTER_VOICE_MODEL') ?? model,
         chat: envValue(env, 'OPENROUTER_CHAT_MODEL') ?? model,
         judge: envValue(env, 'OPENROUTER_JUDGE_MODEL') ?? model,
         brief: envValue(env, 'OPENROUTER_BRIEF_MODEL') ?? model,
@@ -98,6 +101,7 @@ export function getAiConfig(env: Env = process.env): AiConfig {
       models: {
         coach: envValue(env, 'MOONSHOT_COACH_MODEL') ?? model,
         voice: envValue(env, 'MOONSHOT_VOICE_MODEL') ?? model,
+        grade: envValue(env, 'MOONSHOT_GRADE_MODEL', 'MOONSHOT_VOICE_MODEL') ?? model,
         chat: envValue(env, 'MOONSHOT_CHAT_MODEL') ?? model,
         judge: envValue(env, 'MOONSHOT_JUDGE_MODEL') ?? model,
         brief: envValue(env, 'MOONSHOT_BRIEF_MODEL') ?? model,
@@ -113,6 +117,7 @@ export function getAiConfig(env: Env = process.env): AiConfig {
     models: {
       coach: envValue(env, 'ANTHROPIC_COACH_MODEL') ?? model,
       voice: envValue(env, 'ANTHROPIC_VOICE_MODEL') ?? DEFAULT_ANTHROPIC_VOICE_MODEL,
+      grade: envValue(env, 'ANTHROPIC_GRADE_MODEL', 'ANTHROPIC_VOICE_MODEL') ?? DEFAULT_ANTHROPIC_VOICE_MODEL,
       chat: envValue(env, 'ANTHROPIC_CHAT_MODEL') ?? model,
       judge: envValue(env, 'ANTHROPIC_JUDGE_MODEL') ?? model,
       brief: envValue(env, 'ANTHROPIC_BRIEF_MODEL') ?? model,

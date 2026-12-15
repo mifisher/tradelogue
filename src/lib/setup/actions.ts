@@ -99,7 +99,7 @@ function testConfig(provider: string, apiKey: string, model: string): AiConfig {
     provider: provider as AiProvider,
     apiKey: apiKey.trim(),
     baseUrl: base.baseUrl,
-    models: { coach: slot, voice: slot, chat: slot, judge: slot, brief: slot },
+    models: { coach: slot, voice: slot, grade: slot, chat: slot, judge: slot, brief: slot },
   };
 }
 

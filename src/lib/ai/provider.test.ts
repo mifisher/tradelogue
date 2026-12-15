@@ -224,6 +224,12 @@ describe('OpenRouter consolidation', () => {
     expect(config.models.brief).toBe('z-ai/glm-5.2');
   });
 
+  test('grade model falls back to the voice model, and can be set on its own', () => {
+    const base = { AI_PROVIDER: 'openrouter', OPENROUTER_API_KEY: 'k', OPENROUTER_VOICE_MODEL: 'fast/voice' };
+    expect(getAiConfig(base).models.grade).toBe('fast/voice');
+    expect(getAiConfig({ ...base, OPENROUTER_GRADE_MODEL: 'strong/grader' }).models.grade).toBe('strong/grader');
+  });
+
   test('explicit AI_PROVIDER still beats the OpenRouter key', () => {
     const config = getAiConfig({
       AI_PROVIDER: 'moonshot',
@@ -249,7 +255,7 @@ describe('reasoning-model failure reporting', () => {
     provider: 'openrouter' as const,
     apiKey: 'k',
     baseUrl: 'https://example.test/v1',
-    models: { coach: 'm', voice: 'm', chat: 'm', judge: 'm', brief: 'm' },
+    models: { coach: 'm', voice: 'm', grade: 'm', chat: 'm', judge: 'm', brief: 'm' },
   };
   const request = {
     feature: 'brief' as const,

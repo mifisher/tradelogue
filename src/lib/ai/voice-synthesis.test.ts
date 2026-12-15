@@ -22,7 +22,7 @@ const SETUPS: SetupContext[] = [
     idealConditions: 'high vol',
   },
 ];
-const CTX: TradeContext = { underlying: 'NVDA', direction: 'long', pnl: -123.45 };
+const CTX: TradeContext = { underlying: 'NVDA', direction: 'long' };
 
 describe('buildUserMessage', () => {
   it('includes the transcript verbatim', () => {
@@ -38,11 +38,11 @@ describe('buildUserMessage', () => {
     expect(msg).toContain('compression break');
   });
 
-  it('includes the trade context (ticker, direction, P&L)', () => {
+  it('includes ticker and direction but never P&L (process, not outcome)', () => {
     const msg = buildUserMessage(SETUPS, CTX, 'x');
     expect(msg).toContain('NVDA');
     expect(msg).toContain('long');
-    expect(msg).toContain('-123.45');
+    expect(msg).not.toMatch(/P&L|pnl/i);
   });
 });
 
@@ -55,8 +55,6 @@ describe('TradeNotesSchema', () => {
       suggestedSetupName: null,
       suggestedSetupDescription: null,
       suggestedSetupEntryCriteria: null,
-      grade: 'A-',
-      gradeReason: 'Entry waited for confirmation and exits followed the plan.',
       thesis: 'I expected supply to reject.',
       executionNotes: 'I entered on confirmation and scaled out.',
     });
@@ -74,8 +72,6 @@ describe('TradeNotesSchema', () => {
       suggestedSetupName: 'Opening Drive Reversal',
       suggestedSetupDescription: 'A failed opening drive that reverses through VWAP.',
       suggestedSetupEntryCriteria: 'Opening drive extends, stalls, loses VWAP, then confirms reversal.',
-      grade: 'B',
-      gradeReason: 'The setup was reasonable, but profit-taking was defensive because continuation was uncertain.',
       thesis: 'I expected the opening drive to unwind.',
       executionNotes: 'I entered after VWAP failed and took profits quickly.',
     });
@@ -83,23 +79,5 @@ describe('TradeNotesSchema', () => {
     expect(parsed.setupNumber).toBeNull();
     expect(parsed.setupMatchConfidence).toBe('none');
     expect(parsed.suggestedSetupName).toBe('Opening Drive Reversal');
-  });
-
-  it('accepts a null grade reason when the trade cannot be graded', () => {
-    const parsed = TradeNotesSchema.parse({
-      setupNumber: null,
-      setupMatchConfidence: 'none',
-      setupMatchReason: 'The transcript does not include enough setup detail.',
-      suggestedSetupName: null,
-      suggestedSetupDescription: null,
-      suggestedSetupEntryCriteria: null,
-      grade: null,
-      gradeReason: null,
-      thesis: 'I took the trade for a possible continuation.',
-      executionNotes: 'The transcript does not describe management details.',
-    });
-
-    expect(parsed.grade).toBeNull();
-    expect(parsed.gradeReason).toBeNull();
   });
 });

@@ -5,7 +5,7 @@ import { createSetupFromSuggestion, saveAnnotation } from '@/lib/journal-actions
 import { Pnl } from '@/components/pnl';
 import { useUnsavedWarning } from '@/lib/use-unsaved-warning';
 import { useSpeechRecognition } from '@/lib/use-speech-recognition';
-import { synthesizeTradeNotesAction } from '@/lib/voice-actions';
+import { gradeTradeAction, synthesizeTradeNotesAction } from '@/lib/voice-actions';
 import type { SetupSuggestion } from '@/lib/setup-suggestions';
 
 interface SetupOption {
@@ -42,7 +42,9 @@ const INPUT_CLS =
   'bg-deep border border-hairline rounded-[12px] px-4 py-3 text-sm text-ondark w-full focus:outline-none focus:border-stone';
 const LABEL_CLS = 'text-[13px] uppercase tracking-wide text-stone mb-1 block';
 
-const GRADES = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D', 'F'] as const;
+const GRADES = ['A', 'B', 'C', 'D', 'F'] as const;
+// Grades saved on the old +/- scale ('C-') show and re-save as their letter.
+const toLetter = (g: string | null | undefined) => g?.trim().charAt(0) ?? '';
 
 function serialize(
   setupNumber: string,
@@ -76,7 +78,7 @@ export function AnnotationEditor({
   const [setupNumber, setSetupNumber] = useState(
     initial?.setupNumber != null ? String(initial.setupNumber) : '',
   );
-  const [grade, setGrade] = useState(initial?.grade ?? '');
+  const [grade, setGrade] = useState(toLetter(initial?.grade));
   const [gradeReason, setGradeReason] = useState(initial?.gradeReason ?? '');
   const [thesis, setThesis] = useState(initial?.thesis ?? '');
   const [executionNotes, setExecutionNotes] = useState(initial?.executionNotes ?? '');
@@ -87,7 +89,7 @@ export function AnnotationEditor({
   const [baseline, setBaseline] = useState(() =>
     serialize(
       initial?.setupNumber != null ? String(initial.setupNumber) : '',
-      initial?.grade ?? '',
+      toLetter(initial?.grade),
       initial?.gradeReason ?? '',
       initial?.thesis ?? '',
       initial?.executionNotes ?? '',
@@ -105,22 +107,33 @@ export function AnnotationEditor({
   const sr = useSpeechRecognition();
   const [voicePending, startVoice] = useTransition();
   const [voiceError, setVoiceError] = useState<string | null>(null);
+  // Grading is its own (slower, stronger-model) call, so it doesn't hold up the notes.
+  const [gradePending, setGradePending] = useState(false);
+  const [gradeError, setGradeError] = useState<string | null>(null);
   const [setupPending, startSetup] = useTransition();
   const [setupError, setSetupError] = useState<string | null>(null);
 
   function handleFillWithAI() {
+    // Captured now: sr.reset() below clears the transcript once the notes land.
+    const transcript = sr.transcript;
+    const ctx = { underlying, direction };
     setVoiceError(null);
+    setGradeError(null);
     setSetupError(null);
+
+    setGradePending(true);
+    gradeTradeAction(transcript, ctx, trade.firstExecId)
+      .then((g) => {
+        setGrade(g.grade ?? '');
+        setGradeReason(g.gradeReason ?? '');
+      })
+      .catch((e) => setGradeError(e instanceof Error ? e.message : 'Could not grade this trade'))
+      .finally(() => setGradePending(false));
+
     startVoice(async () => {
       try {
-        const r = await synthesizeTradeNotesAction(sr.transcript, {
-          underlying,
-          direction,
-          pnl: trade.pnl,
-        });
+        const r = await synthesizeTradeNotesAction(transcript, ctx);
         setSetupNumber(r.setupNumber != null ? String(r.setupNumber) : '');
-        setGrade(r.grade ?? '');
-        setGradeReason(r.gradeReason ?? '');
         setThesis(r.thesis);
         setExecutionNotes(r.executionNotes);
         setSetupSuggestion(r.setupSuggestion);
@@ -220,7 +233,7 @@ export function AnnotationEditor({
               <button
                 type="button"
                 onClick={handleFillWithAI}
-                disabled={voicePending || !aiConfigured}
+                disabled={voicePending || gradePending || !aiConfigured}
                 className="rounded-full bg-elevated border border-hairline text-ondark px-4 h-9 font-semibold text-sm disabled:opacity-50"
               >
                 {voicePending ? 'Filling…' : 'Fill with AI'}
@@ -269,17 +282,21 @@ export function AnnotationEditor({
 
         {/* Grade select */}
         <div>
-          <label className={LABEL_CLS}>Grade</label>
+          <label className={LABEL_CLS}>
+            Grade{gradePending && <span className="normal-case tracking-normal ml-2">· Grading…</span>}
+          </label>
           <select
             value={grade}
             onChange={(e) => setGrade(e.target.value)}
-            className={INPUT_CLS}
+            disabled={gradePending}
+            className={INPUT_CLS + ' disabled:opacity-50'}
           >
             <option value="">—</option>
             {GRADES.map((g) => (
               <option key={g} value={g}>{g}</option>
             ))}
           </select>
+          {gradeError && <p className="text-sm text-loss mt-2">{gradeError}</p>}
           {gradeReason && (
             <div className="mt-3 rounded-[12px] border border-hairline bg-elevated p-3">
               <p className="text-[13px] uppercase tracking-wide text-stone mb-1">
@@ -359,7 +376,8 @@ export function AnnotationEditor({
       <div className="flex items-center gap-3 mt-4">
         <button
           onClick={handleSave}
-          disabled={isPending}
+          // Wait for the grade so a quick Save doesn't store the trade without it.
+          disabled={isPending || gradePending}
           className="rounded-full bg-ondark text-canvas px-4 h-8 font-semibold text-sm disabled:opacity-50"
         >
           {isPending ? 'Saving…' : 'Save'}

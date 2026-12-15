@@ -493,13 +493,13 @@ describe('parseJournalEntry', () => {
     it('parses grade A-', () => {
       const result = parseJournalEntry(FIXTURE_GRADE_SUBBULLETS, 'test-date');
       const acme1 = result.trades.find((t) => t.underlying === 'ACME');
-      expect(acme1!.grade).toBe('A-');
+      expect(acme1!.grade).toBe('A');
     });
 
     it('parses grade B+', () => {
       const result = parseJournalEntry(FIXTURE_GRADE_SUBBULLETS, 'test-date');
       const glbx2 = result.trades.find((t) => t.underlying === 'GLBX');
-      expect(glbx2!.grade).toBe('B+');
+      expect(glbx2!.grade).toBe('B');
     });
 
     it('parses thesis text', () => {
