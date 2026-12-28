@@ -119,3 +119,13 @@ describe('buildTrades — edge cases', () => {
     expect(trades[1].quantityOpened).toBe(3);
   });
 });
+
+describe('buildTrades — multiple accounts', () => {
+  it('never pairs fills of the same contract across accounts', () => {
+    const trades = buildTrades([
+      fill({ accountId: 'U1', quantity: 2 }),
+      fill({ accountId: 'U2', quantity: -2, proceeds: 300, dateTime: new Date('2026-06-08T14:00:00Z') }),
+    ]);
+    expect(trades.map((t) => [t.direction, t.status])).toEqual([['long', 'open'], ['short', 'open']]);
+  });
+});

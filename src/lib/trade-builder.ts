@@ -16,10 +16,12 @@ interface BuildState {
 }
 
 export function buildTrades(executions: Execution[]): Trade[] {
-  const byContract = new Map<number, Execution[]>();
+  // Positions net per account: a sell in one never closes a buy in another.
+  const byContract = new Map<string, Execution[]>();
   for (const e of executions) {
-    if (!byContract.has(e.conid)) byContract.set(e.conid, []);
-    byContract.get(e.conid)!.push(e);
+    const key = `${e.accountId}:${e.conid}`;
+    if (!byContract.has(key)) byContract.set(key, []);
+    byContract.get(key)!.push(e);
   }
   const trades: Trade[] = [];
   for (const fills of byContract.values()) {
