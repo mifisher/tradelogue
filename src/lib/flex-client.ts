@@ -30,6 +30,24 @@ const RATE_LIMIT_CODE = '1018';
 const DEFAULT_RATE_LIMIT_ATTEMPTS = 3;
 const DEFAULT_RATE_LIMIT_DELAY_MS = 5000;
 
+/** 1012 expired / 1015 invalid: IBKR's own text says what broke but not where
+ * the fix lives, and the token is only regenerated every few months, so nobody
+ * remembers. Name the place. */
+const TOKEN_FIX =
+  'Generate a new one in IBKR Client Portal → Performance & Reports → Flex Queries → ' +
+  'Flex Web Service Configuration, then paste it into Settings → Interactive Brokers.';
+const TOKEN_ERRORS: Record<string, string> = {
+  '1012': `Your IBKR Flex token has expired. ${TOKEN_FIX}`,
+  '1015': `Your IBKR Flex token is invalid. ${TOKEN_FIX}`,
+};
+
+function flexFailure(xml: string, fallback: string): FlexError {
+  const code = tagValue(xml, 'ErrorCode');
+  return new FlexError(
+    (code && TOKEN_ERRORS[code]) ?? tagValue(xml, 'ErrorMessage') ?? fallback,
+  );
+}
+
 export async function fetchFlexStatement(opts: FlexOptions): Promise<string> {
   const {
     token,
@@ -74,7 +92,7 @@ export async function fetchFlexStatement(opts: FlexOptions): Promise<string> {
 
   const sendXml = await request(`${FLEX_BASE}/SendRequest?t=${token}&q=${queryId}&v=3`);
   const ref = tagValue(sendXml, 'ReferenceCode');
-  if (!ref) throw new FlexError(tagValue(sendXml, 'ErrorMessage') ?? 'Flex SendRequest failed');
+  if (!ref) throw flexFailure(sendXml, 'Flex SendRequest failed');
 
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const xml = await request(`${FLEX_BASE}/GetStatement?t=${token}&q=${ref}&v=3`);
@@ -84,7 +102,7 @@ export async function fetchFlexStatement(opts: FlexOptions): Promise<string> {
       if (attempt < maxAttempts - 1) await sleep(delayMs);
       continue;
     }
-    throw new FlexError(tagValue(xml, 'ErrorMessage') ?? `Flex error ${code ?? 'unknown'}`);
+    throw flexFailure(xml, `Flex error ${code ?? 'unknown'}`);
   }
   throw new FlexError(`Flex statement not ready after ${maxAttempts} attempts`);
 }

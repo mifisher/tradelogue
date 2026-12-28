@@ -42,10 +42,19 @@ describe('fetchFlexStatement', () => {
     expect(fetchFn).toHaveBeenCalledTimes(3);
   });
 
-  it('throws FlexError with IBKR message on failure', async () => {
+  it('says where to regenerate an expired token', async () => {
     const fetchFn = vi.fn().mockResolvedValueOnce(res(SEND_FAIL));
-    await expect(fetchFlexStatement({ token: 't', queryId: 'q', fetchFn })).rejects.toThrow(FlexError);
-    await expect(fetchFlexStatement({ token: 't', queryId: 'q', fetchFn: vi.fn().mockResolvedValueOnce(res(SEND_FAIL)) })).rejects.toThrow('Token has expired.');
+    await expect(fetchFlexStatement({ token: 't', queryId: 'q', fetchFn })).rejects.toThrow(
+      /token has expired.*Flex Web Service Configuration.*Settings → Interactive Brokers/,
+    );
+  });
+
+  it('passes other IBKR failures through as FlexError', async () => {
+    const other = '<FlexStatementResponse><Status>Fail</Status><ErrorCode>1014</ErrorCode><ErrorMessage>Query is invalid.</ErrorMessage></FlexStatementResponse>';
+    const fetchFn = vi.fn().mockResolvedValueOnce(res(other));
+    const err = fetchFlexStatement({ token: 't', queryId: 'q', fetchFn });
+    await expect(err).rejects.toThrow(FlexError);
+    await expect(err).rejects.toThrow('Query is invalid.');
   });
 
   it('gives up when IBKR accepts the connection but never responds', async () => {
